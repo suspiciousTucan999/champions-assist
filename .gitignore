@@ -1,0 +1,13 @@
+node_modules/
+.src/
+.out/
+# Android build output and the web files copied in at build time
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/
+android/local.properties
+# signing keys live in the SIGNING_KEY repository secret, never in the repository
+*.jks
+*.keystore
+*.p12

@@ -1,0 +1,98 @@
+name: 데이터 자동 갱신
+
+on:
+  schedule:
+    # 수·토 13:23 (한국 시간). 레귤레이션은 보통 수요일에 바뀌어요.
+    - cron: '23 4 * * 3,6'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['docs/**', 'android/MIN_APK', 'scripts/make-manifest.mjs']
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: docs
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 도구 설치
+        if: github.event_name != 'push'
+        run: npm install --no-audit --no-fund
+
+      - name: 원본 데이터 받기 (Showdown, 대미지 계산기, Smogon 통계, PokeAPI)
+        if: github.event_name != 'push'
+        run: bash scripts/fetch-sources.sh .src
+
+      - name: 계산 엔진 빌드
+        if: github.event_name != 'push'
+        run: bash scripts/build-engine.sh .src/dcalc .out/calc.js
+
+      - name: 데이터 빌드
+        if: github.event_name != 'push'
+        run: >
+          node scripts/build-data.mjs --calc .out/calc.js --ps .src/ps --smogon .src/pkmn
+          --pokeapi .src/pokeapi --seed seed --out .out
+          --engineLabel "smogon/damage-calc@$(git -C .src/dcalc rev-parse --short HEAD)"
+
+      - name: 점검 (실패하면 지금 버전을 그대로 둬요)
+        if: github.event_name != 'push'
+        run: node scripts/smoke-test.mjs .out/calc.js docs/engine.js .out/data.json
+
+      - name: 새 데이터 반영
+        if: github.event_name != 'push'
+        run: |
+          NEW=$(node -p "require('./.out/version.json').version")
+          OLD=$(node -p "require('./docs/version.json').version" 2>/dev/null || echo none)
+          if [ "$NEW" != "$OLD" ]; then cp .out/data.json docs/data.json; cp .out/version.json docs/version.json; fi
+          mkdir -p docs/vendor
+          if ! cmp -s .out/calc.js docs/vendor/calc.js; then cp .out/calc.js docs/vendor/calc.js; fi
+
+      - name: 앱이 받을 파일 목록 만들기
+        run: node scripts/make-manifest.mjs docs "$(cat android/MIN_APK 2>/dev/null || echo 1)"
+
+      - name: 바뀐 게 있으면 저장
+        run: |
+          git add docs
+          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "데이터와 화면 갱신 $(date -u +%F) ($(node -p "require('./docs/version.json').version"))"
+          git push
+
+      - name: 웹 버전(Pages)을 켰는지 확인
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2>/dev/null | grep -qx workflow; then
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "on=false" >> "$GITHUB_OUTPUT"
+            echo "Pages가 꺼져 있어서 웹 버전 배포는 건너뛰어요. 앱 업데이트에는 필요 없어요."
+          fi
+
+      - if: steps.pages.outputs.on == 'true'
+        uses: actions/configure-pages@v5
+      - if: steps.pages.outputs.on == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deploy
+        if: steps.pages.outputs.on == 'true'
+        uses: actions/deploy-pages@v4

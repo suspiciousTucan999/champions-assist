@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>챔피언스 배틀 어시스트</title>
+<meta name="theme-color" content="#15183a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="배틀 어시스트">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Black+Han+Sans&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet battle-side tool, read in two seconds between turns; numbers first, words short.
+   IDEA: the game's own team-preview board, our blue column facing their crimson column.
+   PICTURE: the opponent's six slots and the 6x6 matchup grid are the first screen; damage bars on the battle tab.
+   COLOUR and TYPE: indigo field, our side cobalt, their side crimson, type colours from the games; IBM Plex Sans KR, Black Han Sans for the name.
+   LAYOUT: one column on phones and Slide Over, two columns from 900px; tab bar fixed at the bottom. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef0f8,#0f1230);--panel:light-dark(#ffffff,#181c42);--panel2:light-dark(#f6f7fc,#20255a);
+--ink:light-dark(#141733,#eef0ff);--muted:light-dark(#585e80,#a6abd0);--line:light-dark(#d9dcec,#2d3366);
+--mine:light-dark(#2448d8,#88a0ff);--mine-bg:light-dark(#e3e9ff,#25307a);--opp:light-dark(#c4173d,#ff6a86);--opp-bg:light-dark(#fde4ea,#5a1830);
+--good:light-dark(#0e7a49,#4fd68a);--bad:light-dark(#c4173d,#ff6a86);--warn:light-dark(#9a5a00,#ffc457);--bar:light-dark(#15183a,#15183a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--mine);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:var(--bar);color:#eef0ff;padding:10px max(4vw,14px);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top h1{font:400 21px/1.1 'Black Han Sans','IBM Plex Sans KR',sans-serif;margin:0;letter-spacing:0}
+.reg{font-size:13px;padding:2px 8px;border-radius:999px;background:#2b3170;color:#cfd6ff;white-space:nowrap}
+.seg{margin-left:auto;display:flex;background:#232864;border-radius:10px;padding:3px}
+.seg button{border:0;background:none;color:#cfd6ff;padding:7px 12px;border-radius:8px;min-height:36px;font-size:14px}
+.seg button[aria-pressed=true]{background:#eef0ff;color:#15183a;font-weight:700}
+.wrap{max-width:1180px;margin:0 auto;padding:14px max(3vw,12px) 24px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h2{font-size:17px;margin:0 0 10px;line-height:1.3}
+.card h2 small{font-weight:400;color:var(--muted);font-size:13px;margin-left:6px}
+.hint{color:var(--muted);font-size:13.5px;margin:6px 0 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:10px 14px;min-height:44px;font-size:15px;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn.primary{background:var(--opp);border-color:var(--opp);color:#fff;font-weight:700}
+.btn.blue{background:var(--mine);border-color:var(--mine);color:#fff;font-weight:700}
+.btn.small{min-height:36px;padding:6px 10px;font-size:14px;border-radius:10px}
+.btn[disabled]{opacity:.45}
+.view[hidden]{display:none}
+@media(min-width:900px){.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}}
+</style>
+<header class="top">
+  <h1>챔피언스 배틀 어시스트</h1>
+  <span class="reg" id="reg">데이터 불러오는 중</span>
+  <div class="seg" role="group" aria-label="배틀 형식">
+    <button type="button" data-fmt="s" aria-pressed="true">싱글</button>
+    <button type="button" data-fmt="d" aria-pressed="false">더블</button>
+  </div>
+</header>
+
+<style>
+.drop{border:2px dashed var(--opp);border-radius:14px;padding:14px;background:var(--opp-bg);display:grid;gap:10px}
+.drop.over{background:var(--opp);color:#fff}
+.drop p{margin:0;font-size:14px}
+.paste{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--muted);min-height:44px;-webkit-user-select:text;user-select:text;outline-offset:2px}
+.oppgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+@media(min-width:560px){.oppgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.slot{border:0;border-radius:12px;padding:9px 10px;text-align:left;min-height:64px;display:grid;gap:4px;align-content:start;background:var(--opp-bg);border-left:5px solid var(--opp)}
+.slot.mine{background:var(--mine-bg);border-left-color:var(--mine)}
+.slot.empty{border-left-style:dashed;color:var(--muted)}
+.slot b{font-size:15px;line-height:1.25}
+.slotbtn{background:none;border:0;padding:0;margin:0;text-align:left;color:inherit;display:grid;gap:4px;cursor:pointer;min-height:40px}
+.slot .meta{font-size:12.5px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.conf{font-size:12px;border-radius:6px;padding:0 6px;background:var(--panel)}
+.conf.low{color:var(--warn);font-weight:700}
+.alts{display:flex;gap:4px;flex-wrap:wrap}
+.alts button{border:1px solid var(--line);background:var(--panel);border-radius:8px;font-size:12.5px;padding:3px 7px;min-height:30px}
+.tc{display:inline-block;font-size:11.5px;line-height:1;padding:3px 6px 4px;border-radius:5px;color:#fff;white-space:nowrap}
+.tc.lt{color:#141733}
+.scanimg{display:block;max-width:100%;border-radius:10px;margin-top:10px;touch-action:none}
+.calib{position:relative;display:inline-block;max-width:100%}
+.calib canvas{display:block;max-width:100%;border-radius:10px;touch-action:none}
+</style>
+<main class="wrap">
+<section class="view" id="v-prev" aria-label="선출">
+  <div class="cols">
+  <div>
+    <div class="card">
+      <h2>상대 팀 <small id="opp-count">0 / 6</small></h2>
+      <div class="drop" id="drop">
+        <p><b>팀 미리보기 화면을 스크린샷으로 찍고</b> 아래 버튼으로 고르거나, 여기에 끌어다 놓거나 붙여넣어 주세요. 상대 6마리를 자동으로 읽어요.</p>
+        <div class="row">
+          <label class="btn primary" for="file">스크린샷으로 인식</label>
+          <input id="file" type="file" accept="image/*" hidden>
+          <button type="button" class="btn" data-act="clear-opp">비우기</button>
+        </div>
+        <div class="paste" id="paste" contenteditable="true" role="textbox" aria-label="스크린샷 붙여넣기 칸" inputmode="none">스크린샷을 '복사' 했다면 여기를 길게 눌러 붙여넣기</div>
+        <p id="scan-msg" class="hint" role="status"></p>
+      </div>
+      <div class="oppgrid" id="opp-slots"></div>
+      <div id="calib-box"></div>
+    </div>
+    <div class="card">
+      <h2>내 팀 <small id="team-name"></small></h2>
+      <div class="oppgrid" id="my-slots"></div>
+      <p class="hint" id="my-hint"></p>
+    </div>
+  </div>
+  <div>
+    <div class="card" id="rec-card">
+      <h2>추천 선출 <small id="rec-sub"></small></h2>
+      <div id="rec"></div>
+    </div>
+    <div class="card">
+      <h2>1:1 상성표 <small>내 포켓몬(가로줄)이 상대(세로줄)를 맞대면으로 이기는지</small></h2>
+      <div id="matrix"></div>
+    </div>
+  </div>
+  </div>
+</section>
+
+<style>
+.picks{display:grid;gap:8px}
+.pickrow{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scroll-snap-type:x proximity}
+.chip{flex:none;border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:6px 12px;min-height:40px;font-size:14.5px;scroll-snap-align:start}
+.chip.on.mine{background:var(--mine);border-color:var(--mine);color:#fff;font-weight:700}
+.chip.on.opp{background:var(--opp);border-color:var(--opp);color:#fff;font-weight:700}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.side{border-radius:12px;padding:10px;display:grid;gap:6px}
+.side.mine{background:var(--mine-bg)}.side.opp{background:var(--opp-bg)}
+.side b{font-size:16px;line-height:1.25}
+.side .set{font-size:12.5px;color:var(--muted);line-height:1.4}
+.hp{display:grid;grid-template-columns:auto minmax(0,1fr) 3.2em;gap:6px;align-items:center;font-size:13px}
+.hp input{width:100%;accent-color:var(--opp)}
+.side.mine .hp input{accent-color:var(--mine)}
+.speed{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--panel2);font-size:14.5px}
+.speed b.good{color:var(--good)}.speed b.bad{color:var(--bad)}.speed b.warn{color:var(--warn)}
+.speed .tiers{font-size:12.5px;color:var(--muted);margin-top:4px}
+.dm{display:grid;gap:7px}
+.dmr{display:grid;grid-template-columns:minmax(0,7.2em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;border-bottom:1px solid var(--line);padding:5px 0}
+.dmr:last-child{border-bottom:0}
+.dmr .mv{font-weight:500;line-height:1.25}
+.dmr .mv small{display:block;font-size:11.5px;color:var(--muted);font-weight:400}
+.bar{position:relative;height:14px;border-radius:7px;background:var(--panel2);overflow:hidden;border:1px solid var(--line)}
+.bar i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--c) 45%,transparent)}
+.bar b{position:absolute;inset:0 auto 0 0;background:var(--c)}
+.bar .hpmark{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
+.dmr .pc{text-align:right;white-space:nowrap;font-size:13.5px}
+.dmr .pc em{display:block;font-style:normal;font-size:12px;font-weight:700}
+.ko1{color:var(--good)}.ko2{color:var(--warn)}.ko3{color:var(--muted)}.kobad{color:var(--bad)}
+details.fx{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+details.fx summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:500}
+.fxg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:6px}
+.fxg label{display:grid;gap:3px;font-size:13px;color:var(--muted)}
+.fxg select,.fxg input[type=number]{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:4px 8px;font-size:16px;color:var(--ink)}
+.tog{display:flex!important;grid-template-columns:none!important;align-items:center;gap:8px!important;color:var(--ink)!important;font-size:14px!important;min-height:40px}
+.tog input{width:20px;height:20px}
+.presets{display:flex;gap:5px;flex-wrap:wrap}
+.presets button{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:4px 8px;font-size:12.5px;min-height:32px}
+.presets button[aria-pressed=true]{border-color:var(--opp);color:var(--opp);font-weight:700}
+.est{color:var(--warn);font-size:12px}
+</style>
+<section class="view" id="v-battle" aria-label="배틀" hidden>
+  <div class="cols">
+  <div>
+    <div class="card">
+      <h2>지금 나와 있는 포켓몬</h2>
+      <div class="picks">
+        <div class="pickrow" id="pick-my" aria-label="내 포켓몬"></div>
+        <div class="pickrow" id="pick-opp" aria-label="상대 포켓몬"></div>
+      </div>
+      <div class="vs" id="vs"></div>
+      <div class="speed" id="speed"></div>
+      <details class="fx" id="fx">
+        <summary>날씨·필드·랭크 변화·상태</summary>
+        <div class="fxg" id="fxg"></div>
+      </details>
+    </div>
+  </div>
+  <div>
+    <div class="card"><h2>내 공격 <small id="atk-sub"></small></h2><div class="dm" id="dm-my"></div></div>
+    <div class="card"><h2>상대 공격 <small id="def-sub"></small></h2><div class="dm" id="dm-opp"></div></div>
+  </div>
+  </div>
+</section>
+
+<style>
+.teams{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.teams select{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:6px 10px;font-size:16px;color:var(--ink);max-width:100%}
+.ed{display:grid;gap:10px}
+.edslot{border:1px solid var(--line);border-left:5px solid var(--mine);border-radius:12px;padding:10px;display:grid;gap:8px;background:var(--panel)}
+.edslot .hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.edslot .hd b{font-size:16px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fields label{display:grid;gap:3px;font-size:12.5px;color:var(--muted)}
+.fields select,.pickbtn{min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:6px 10px;font-size:16px;color:var(--ink);text-align:left;width:100%}
+.spg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.spg label{display:grid;gap:2px;font-size:12px;color:var(--muted);text-align:center}
+.spg input{width:100%;min-height:42px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);text-align:center;font-size:16px;color:var(--ink);padding:0}
+.sptot{font-size:13px}.sptot.bad{color:var(--bad);font-weight:700}
+.mvg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+textarea{width:100%;min-height:180px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:10px;font-size:15px;color:var(--ink)}
+</style>
+<section class="view" id="v-team" aria-label="내 팀" hidden>
+  <div class="card">
+    <h2>내 팀 관리</h2>
+    <div class="teams">
+      <select id="team-sel" aria-label="팀 선택"></select>
+      <button type="button" class="btn small" data-act="team-new">새 팀</button>
+      <input id="team-name-in" type="text" maxlength="20" placeholder="새 팀 이름" aria-label="새 팀 이름" style="min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:6px 10px;font-size:16px;color:var(--ink);width:9em">
+      <button type="button" class="btn small" data-act="team-rename">이름 바꾸기</button>
+      <button type="button" class="btn small" data-act="team-del">삭제</button>
+    </div>
+    <p class="hint">팀은 이 기기(브라우저)에만 저장돼요. 다른 기기로 옮길 땐 아래 '텍스트로 내보내기'를 쓰면 돼요.</p>
+  </div>
+  <div class="ed" id="editor"></div>
+  <div class="card">
+    <h2>텍스트로 가져오기·내보내기</h2>
+    <p class="hint">쇼다운 형식(영어)이나 한국어 샘플 형식을 붙여넣으면 돼요. 능력 포인트는 H2 A32 S32, 2/32/0/0/0/32, EVs: 2 HP / 32 Atk 모두 읽고, 252 같은 노력치 값은 능력 포인트로 바꿔요.</p>
+    <textarea id="io" spellcheck="false" aria-label="팀 텍스트"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button type="button" class="btn blue" data-act="import">이 텍스트로 팀 채우기</button>
+      <button type="button" class="btn" data-act="export">지금 팀을 텍스트로</button>
+      <button type="button" class="btn" data-act="copy-io">복사</button>
+    </div>
+    <p class="hint" id="io-msg" role="status"></p>
+  </div>
+</section>
+
+<style>
+.src{display:grid;gap:8px;padding:0;margin:0;list-style:none}
+.src li{border-left:3px solid var(--line);padding-left:10px;font-size:14px}
+.src li small{display:block;color:var(--muted)}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14px}
+.kv dt{color:var(--muted)}.kv dd{margin:0}
+</style>
+<section class="view" id="v-info" aria-label="정보" hidden>
+  <div class="card">
+    <h2>데이터</h2>
+    <dl class="kv" id="kv"></dl>
+    <div class="row" style="margin-top:10px">
+      <button type="button" class="btn" data-act="check-update">새 데이터 확인</button>
+    </div>
+    <p class="hint" id="upd-msg" role="status"></p>
+  </div>
+  <div class="card">
+    <h2>출처와 기준일</h2>
+    <ul class="src" id="src"></ul>
+  </div>
+  <div class="card">
+    <h2>인식 학습</h2>
+    <p class="hint" id="learn-sum"></p>
+    <div class="row" style="margin-top:8px">
+      <button type="button" class="btn small" data-act="calib-reset">인식 영역 초기화</button>
+      <button type="button" class="btn small" data-act="learn-export">학습 데이터 복사</button>
+      <button type="button" class="btn small" data-act="learn-import">학습 데이터 붙여넣기</button>
+      <button type="button" class="btn small" data-act="learn-reset">학습 초기화</button>
+    </div>
+    <textarea id="learn-io" spellcheck="false" aria-label="학습 데이터" hidden></textarea>
+  </div>
+  <div class="card">
+    <h2>쓰는 법</h2>
+    <ol class="hint" id="howto" style="padding-left:18px;margin:0;display:grid;gap:6px">
+      <li>'내 팀' 탭에서 팀을 한 번 등록해요. 포켓몬만 고르면 사용률 1위 세트가 자동으로 채워져요.</li>
+      <li>팀 미리보기 화면이 뜨면 스크린샷을 찍고 '선출' 탭에서 '스크린샷으로 인식'을 눌러요. 틀린 칸은 눌러서 고치면, 다음부터는 그 모습을 기억해요.</li>
+      <li>추천 선출 중 하나를 누르면 배틀 탭에 그대로 들어가요. 매 턴 나와 있는 포켓몬만 탭하면 양쪽 대미지와 스피드가 바로 보여요.</li>
+      <li>아이패드는 Split View나 Slide Over로 게임 옆에 띄워 두면 앱 전환 없이 볼 수 있어요.</li>
+    </ol>
+  </div>
+</section>
+</main>
+
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bar);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px max(3vw,8px) calc(6px + env(safe-area-inset-bottom))}
+.tabs button{border:0;background:none;color:#a9b0e0;min-height:52px;border-radius:12px;font-size:15px;font-weight:500}
+.tabs button[aria-current=page]{background:#eef0ff;color:#15183a;font-weight:700}
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(8,10,30,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.sheet .in{background:var(--panel);width:min(640px,100%);max-height:86vh;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:10px}
+.sheet .hd{display:flex;align-items:center;gap:8px}
+.sheet .hd b{font-size:17px;flex:1}
+.sheet input[type=search]{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:8px 12px;font-size:16px;color:var(--ink)}
+.res{overflow-y:auto;display:grid;gap:4px;align-content:start;-webkit-overflow-scrolling:touch}
+.res button{border:0;border-bottom:1px solid var(--line);background:none;text-align:left;padding:9px 6px;min-height:48px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.res button span.sub{color:var(--muted);font-size:13px}
+.res button .r{margin-left:auto;color:var(--muted);font-size:12.5px}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#15183a;color:#eef0ff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.loading{padding:40px 12px;text-align:center;color:var(--muted)}
+.loading progress{width:min(320px,80%);height:10px}
+</style>
+<nav class="tabs" aria-label="화면">
+  <button type="button" data-tab="prev" aria-current="page">선출</button>
+  <button type="button" data-tab="battle">배틀</button>
+  <button type="button" data-tab="team">내 팀</button>
+  <button type="button" data-tab="info">정보</button>
+</nav>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+  <div class="in">
+    <div class="hd"><b id="sheet-title">검색</b><button type="button" class="btn small" data-act="sheet-close">닫기</button></div>
+    <input type="search" id="sheet-q" placeholder="이름 · 초성 · 영어" autocomplete="off" enterkeyhint="search">
+    <div class="res" id="sheet-res"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="loading" id="boot"><p>데이터와 계산 엔진을 불러오는 중이에요</p><progress id="boot-p" max="100" value="5"></progress></div>
+
+<script src="engine.js"></script>
+<script src="recog.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

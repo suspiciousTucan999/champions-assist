@@ -1,0 +1,82 @@
+{
+ "kind": "champions-assist-update",
+ "schema": 1,
+ "version": "c88960c911",
+ "reg": "M-D",
+ "built": "2026-12-07",
+ "minApk": 1,
+ "files": {
+  "THIRD_PARTY.txt": {
+   "sha1": "6e2ef0704a0b9e17eb21c35657aa2ac79e988291",
+   "size": 5362
+  },
+  "app.js": {
+   "sha1": "fa7226b47b7e2f322bd567bd9df816356a1af1c6",
+   "size": 58780
+  },
+  "core.js": {
+   "sha1": "9d3554a3392dc6e383d9fef4bbfcabbf7f4117c3",
+   "size": 11320
+  },
+  "data.json": {
+   "sha1": "73eb48436519682b0d9984207826eca85a3a6d15",
+   "size": 433103
+  },
+  "engine.js": {
+   "sha1": "6b952bc5d06684d9056c5e9c72549235567c2e8b",
+   "size": 14907
+  },
+  "hud.html": {
+   "sha1": "c57ce2e08d77c6db448558755d077ee3f6508398",
+   "size": 3223
+  },
+  "icon-180.png": {
+   "sha1": "4aa5f0a6c38546d896660b0f810976621e36490f",
+   "size": 1034
+  },
+  "icon-192.png": {
+   "sha1": "1aa4ab9c461ad0435b3433509dae206f83fb9f13",
+   "size": 1180
+  },
+  "icon-512.png": {
+   "sha1": "a8ed67572d08665bd915808f2a9cdfac4fcedcf3",
+   "size": 3364
+  },
+  "index.html": {
+   "sha1": "ce6ba13b46c9cb636259c3cc46e60b349b44611d",
+   "size": 20705
+  },
+  "manifest.webmanifest": {
+   "sha1": "259f8270fd32afb22c4b7518ed233555eb89f4cd",
+   "size": 411
+  },
+  "overlay.html": {
+   "sha1": "6f9bf21960bec228ac1111d16e539952792c622c",
+   "size": 6889
+  },
+  "overlay.js": {
+   "sha1": "a06b06fd3291201fc0ea515fdaf0cc612d421961",
+   "size": 27906
+  },
+  "recog.js": {
+   "sha1": "0328131bc39a341dba9c5563f067a7ad656b1e78",
+   "size": 16669
+  },
+  "screen.js": {
+   "sha1": "f61ae1a64af577de8202b4d7ed531fc1527ebcdd",
+   "size": 6003
+  },
+  "sw.js": {
+   "sha1": "9b12eab66e6e34f825f8c5b9669174e3179e3c4d",
+   "size": 1486
+  },
+  "vendor/calc.js": {
+   "sha1": "5f2c44c09518dd46d938795fecd69669704b708b",
+   "size": 477548
+  },
+  "version.json": {
+   "sha1": "eef2a113192a657802807a64997d90628275840c",
+   "size": 58
+  }
+ }
+}

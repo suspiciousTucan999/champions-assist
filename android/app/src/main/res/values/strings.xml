@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">배틀 어시스트</string>
+    <string name="service_label">챔피언스 배틀 어시스트</string>
+    <string name="service_desc">포켓몬 챔피언스가 켜지면 화면 위에 보조 창을 띄우고, 1초에 한 번 화면을 찍어 기기 안에서만 글자를 읽어요. 찍은 화면은 저장하거나 밖으로 보내지 않아요.</string>
+</resources>

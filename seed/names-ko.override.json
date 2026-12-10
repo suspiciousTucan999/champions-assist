@@ -1,0 +1,9 @@
+{
+ "_note": "수동 보정 이름. 공식 한국어 명칭을 확인하면 여기서 고치면 됨",
+ "abilities": {
+  "Special Order": "스페셜오더(가칭)"
+ },
+ "species": {
+  "Aegislash-Shield": "킬가르도"
+ }
+}

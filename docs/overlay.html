@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>배틀 어시스트 오버레이</title>
+<style>
+/* VOICE: glanceable between turns; numbers first, two-word labels.
+   IDEA: a slim side-car docked beside the battle screen, our side cobalt and theirs crimson.
+   PICTURE: the move list with damage bars is the panel; the floating bubble when folded.
+   COLOUR and TYPE: one dark indigo field over the game, cobalt, crimson, green for sure KOs; system Korean sans.
+   LAYOUT: a single scrolling column sized by the app window; bubble mode shows only the round button. */
+:root{--bg:rgba(15,18,48,.95);--panel:#1b2050;--line:#2f3670;--ink:#eef0ff;--muted:#a8aed6;--mine:#88a0ff;--opp:#ff6a86;--good:#4fd68a;--warn:#ffc457;--bad:#ff6a86}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:transparent;color:var(--ink);font:13.5px/1.4 'Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif;-webkit-user-select:none;user-select:none;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#bubble{position:fixed;inset:0;border:0;border-radius:50%;background:#15183a;color:#fff;font-weight:800;font-size:14px;display:none;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.45);border:2px solid var(--opp);touch-action:none}
+body.bubble #bubble{display:flex}
+body.bubble #panel{display:none}
+#bubble .dot{position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;background:var(--good);display:none}
+#bubble.alive .dot{display:block}
+#panel{position:fixed;inset:0;background:var(--bg);border:1px solid var(--line);border-radius:14px;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+.hd{display:flex;align-items:center;gap:6px;padding:7px 8px;background:#15183a;border-bottom:1px solid var(--line)}
+.hd .ph{font-weight:800;font-size:13px;padding:2px 8px;border-radius:999px;background:#2b3170;white-space:nowrap}
+.hd .ph.battle{background:var(--opp);color:#fff}.hd .ph.preview{background:var(--mine);color:#15183a}
+.hd .vs{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:var(--muted)}
+.hb{border:1px solid var(--line);background:#20255a;border-radius:9px;min-height:34px;min-width:34px;padding:0 8px;font-size:12.5px}
+.body{overflow-y:auto;padding:8px;display:grid;gap:8px;align-content:start;-webkit-overflow-scrolling:touch}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:8px}
+.sec h3{margin:0 0 6px;font-size:12.5px;color:var(--muted);font-weight:700;display:flex;gap:6px;align-items:center}
+.sec h3 b{color:var(--ink);font-size:13.5px}
+.chips{display:flex;gap:5px;overflow-x:auto;padding-bottom:2px}
+.chip{flex:none;border:1px solid var(--line);background:#20255a;border-radius:999px;padding:4px 10px;min-height:34px;font-size:13px}
+.chip.on.m{background:var(--mine);border-color:var(--mine);color:#15183a;font-weight:800}
+.chip.on.o{background:var(--opp);border-color:var(--opp);color:#fff;font-weight:800}
+.mv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:6px 2px;border-top:1px solid var(--line);align-items:center}
+.mv:first-of-type{border-top:0}
+.mv .n{font-weight:700}
+.mv .n small{font-weight:500;color:var(--muted);margin-left:5px;font-size:11.5px}
+.mv .p{text-align:right;white-space:nowrap}
+.mv .p em{font-style:normal;font-size:11.5px;font-weight:800;margin-left:4px}
+.mv .bar{grid-column:1/-1;position:relative;height:7px;border-radius:4px;background:#11143a;overflow:hidden}
+.mv .bar i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--c) 45%,transparent)}
+.mv .bar b{position:absolute;inset:0 auto 0 0;background:var(--c)}
+.mv .det{grid-column:1/-1;font-size:12px;color:var(--muted);line-height:1.5;background:#11143a;border-radius:8px;padding:6px 8px;display:none}
+.mv.open .det{display:block}
+.det b{color:var(--ink)}
+.k1{color:var(--good)}.k2{color:var(--warn)}.k3{color:var(--muted)}.kb{color:var(--bad)}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.hp{display:grid;grid-template-columns:auto minmax(0,1fr) 3em;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.hp input{width:100%;accent-color:var(--opp)}
+.items{font-size:12.5px;line-height:1.55}
+.items span{display:inline-block;margin-right:8px;white-space:nowrap}
+.items b{font-weight:700}
+.pk{display:grid;grid-template-columns:minmax(0,6.5em) minmax(0,1fr) 3.4em 3.4em;gap:4px 6px;align-items:center;font-size:12.5px}
+.pk .bar{height:8px;border-radius:4px;background:#11143a;position:relative;overflow:hidden}
+.pk .bar b{position:absolute;inset:0 auto 0 0;background:var(--opp)}
+.pk button{all:unset;cursor:pointer;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pk .low{color:var(--warn)}
+.hint{color:var(--muted);font-size:12px;margin:4px 0 0}
+.speed b.good{color:var(--good)}.speed b.bad{color:var(--bad)}.speed b.warn{color:var(--warn)}
+.picker{position:fixed;inset:0;background:var(--bg);display:none;grid-template-rows:auto auto minmax(0,1fr);gap:6px;padding:8px;z-index:5}
+.picker.on{display:grid}
+.cho{display:flex;flex-wrap:wrap;gap:4px}
+.cho button{border:1px solid var(--line);background:#20255a;border-radius:8px;min-width:34px;min-height:34px;font-size:14px}
+.cho button.on{background:var(--mine);color:#15183a;font-weight:800}
+.plist{overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5em,1fr));gap:4px;align-content:start}
+.plist button{border:1px solid var(--line);background:#20255a;border-radius:8px;min-height:38px;font-size:13px;padding:2px 4px}
+</style>
+</head>
+<body class="bubble">
+<button type="button" id="bubble" aria-label="배틀 어시스트 열기">어시<span class="dot"></span></button>
+<div id="panel">
+  <div class="hd">
+    <span class="ph" id="ph">대기</span>
+    <span class="vs" id="vs"></span>
+    <button type="button" class="hb" data-act="team">팀</button>
+    <button type="button" class="hb" data-act="side" aria-label="패널 위치 바꾸기">⇄</button>
+    <button type="button" class="hb" data-act="fold" aria-label="접기">접기</button>
+  </div>
+  <div class="body" id="body"><p class="hint">불러오는 중이에요</p></div>
+</div>
+<div class="picker" id="picker">
+  <div class="row"><b id="pk-title" style="flex:1">포켓몬 고르기</b><button type="button" class="hb" data-act="pk-close">닫기</button></div>
+  <div class="cho" id="pk-cho"></div>
+  <div class="plist" id="pk-list"></div>
+</div>
+<script src="engine.js"></script>
+<script src="recog.js"></script>
+<script src="core.js"></script>
+<script src="screen.js"></script>
+<script src="overlay.js"></script>
+</body>
+</html>

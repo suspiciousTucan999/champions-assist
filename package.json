@@ -1,0 +1,16 @@
+{
+  "name": "champions-assist",
+  "private": true,
+  "type": "module",
+  "description": "포켓몬 챔피언스 배틀 어시스트 (비공식 팬 도구)",
+  "scripts": {
+    "fetch": "bash scripts/fetch-sources.sh .src",
+    "engine": "bash scripts/build-engine.sh .src/dcalc .out/calc.js",
+    "data": "node scripts/build-data.mjs --calc .out/calc.js --ps .src/ps --smogon .src/pkmn --pokeapi .src/pokeapi --seed seed --out .out",
+    "test": "node scripts/smoke-test.mjs .out/calc.js docs/engine.js .out/data.json"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.2",
+    "typescript": "5.6.3"
+  }
+}
