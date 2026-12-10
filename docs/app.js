@@ -655,6 +655,7 @@ document.addEventListener('click', e => {
   case 'export': $('#io').value = exportText(); $('#io-msg').textContent = '지금 팀을 텍스트로 적었어요.'; break;
   case 'copy-io': copy($('#io').value); break;
   case 'check-update': checkUpdate(); break;
+  case 'dbg-copy': { let d = null; try { d = localStorage.getItem('champ-assist.debug.v1'); } catch (e) {} if (d) copy('배틀 어시스트 인식 기록\n' + d); else toast('아직 게임 화면을 읽은 기록이 없어요'); break; }
   case 'app-reload': if (APP) APP.reload(); break;
   case 'app-apk': if (APP) { try { APP.openUrl(JSON.parse(APP.info()).release); } catch (e) {} } break;
   case 'calib-reset': R.calib = null; saveR(); render(); toast('인식 영역을 자동으로 되돌렸어요'); break;
@@ -665,6 +666,7 @@ document.addEventListener('click', e => {
   }
 });
 function copy(text) {
+  if (APP && APP.copy) { APP.copy(text); toast('복사했어요'); return; }
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast('복사했어요'), () => toast('복사가 막혀 있어요. 칸의 글을 길게 눌러 복사해 주세요'));
   else toast('칸의 글을 길게 눌러 복사해 주세요');
 }

@@ -11,8 +11,8 @@
    "size": 5362
   },
   "app.js": {
-   "sha1": "fa7226b47b7e2f322bd567bd9df816356a1af1c6",
-   "size": 58780
+   "sha1": "d0973cddb71efbbaeadfa4211a3cb34523ae0d7b",
+   "size": 59095
   },
   "core.js": {
    "sha1": "9d3554a3392dc6e383d9fef4bbfcabbf7f4117c3",
@@ -43,8 +43,8 @@
    "size": 3364
   },
   "index.html": {
-   "sha1": "ce6ba13b46c9cb636259c3cc46e60b349b44611d",
-   "size": 20705
+   "sha1": "1a93f1e305a8729901f88912497bd129475c2a50",
+   "size": 21128
   },
   "manifest.webmanifest": {
    "sha1": "259f8270fd32afb22c4b7518ed233555eb89f4cd",
@@ -55,8 +55,8 @@
    "size": 6889
   },
   "overlay.js": {
-   "sha1": "a06b06fd3291201fc0ea515fdaf0cc612d421961",
-   "size": 27906
+   "sha1": "2b93d0dd0967cf407048a688d11d40930dcee46b",
+   "size": 29238
   },
   "recog.js": {
    "sha1": "0328131bc39a341dba9c5563f067a7ad656b1e78",

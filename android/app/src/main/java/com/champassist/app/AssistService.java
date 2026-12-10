@@ -26,8 +26,10 @@ import android.widget.Toast;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
  * Wakes up when Pokémon Champions comes to the front: shows the assist bubble/panel and a
@@ -44,6 +46,14 @@ public class AssistService extends AccessibilityService {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    /** the worker, but quiet once the service is shutting down */
+    private final Executor work = r -> {
+        try {
+            worker.execute(r);
+        } catch (RejectedExecutionException ignored) {
+            // service is being destroyed
+        }
+    };
     private WindowManager wm;
     private WebView panel;
     private WebView hud;
@@ -349,7 +359,7 @@ public class AssistService extends AccessibilityService {
             busy = false;
             return;
         }
-        takeScreenshot(Display.DEFAULT_DISPLAY, worker, new TakeScreenshotCallback() {
+        takeScreenshot(Display.DEFAULT_DISPLAY, work, new TakeScreenshotCallback() {
             @Override
             public void onSuccess(ScreenshotResult r) {
                 if (clean) main.post(() -> {
@@ -422,7 +432,7 @@ public class AssistService extends AccessibilityService {
             main.post(() -> busy = false);
             return;
         }
-        o.read(forOcr, 1f / s, w, h, ovRect, worker, json -> {
+        o.read(forOcr, 1f / s, w, h, ovRect, work, json -> {
             forOcr.recycle();
             main.post(() -> {
                 busy = false;

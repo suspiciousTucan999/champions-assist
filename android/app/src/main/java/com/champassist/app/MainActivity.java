@@ -80,7 +80,7 @@ public class MainActivity extends Activity {
         button("수동 계산 화면 열기", v -> startActivity(new Intent(this, WebActivity.class)));
 
         section("개인정보");
-        text("화면은 1초에 한 번 메모리에서만 읽고, 글자 인식도 휴대폰 안에서 해요. 찍은 화면은 저장하거나 밖으로 보내지 않아요. 인터넷은 데이터 업데이트를 받을 때만 써요.", false);
+        text("화면은 1초에 한 번 메모리에서만 읽고, 글자 인식도 휴대폰 안에서 해요. 찍은 화면과 읽은 글자는 저장하거나 밖으로 보내지 않아요. 인터넷은 데이터 업데이트를 받을 때 쓰고, 글자 인식 라이브러리(Google ML Kit)가 기기 종류나 처리 속도 같은 사용 통계를 Google에 보낼 수 있어요.", false);
         text("공식 대회나 규정상 보조 도구가 금지된 경기에서는 쓰지 마세요. 예측과 세트 추정은 통계로 낸 추정치예요.", false);
     }
 

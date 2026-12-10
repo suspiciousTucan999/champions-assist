@@ -6,7 +6,7 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const SL = ['H', 'A', 'B', 'C', 'D', 'S'];
-const KEY = 'champ-assist.overlay.v1', TEAMKEY = 'champ-assist.v1', RKEY = 'champ-assist.recog.v1';
+const KEY = 'champ-assist.overlay.v1', TEAMKEY = 'champ-assist.v1', RKEY = 'champ-assist.recog.v1', DKEY = 'champ-assist.debug.v1';
 const CHO = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
 const CHO_ALL = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
 const fmtN = n => Math.round(n).toLocaleString('ko-KR');
@@ -156,6 +156,23 @@ function ownText(b, fr) {
   return false;
 }
 Assist.tapBubble = function () { setMode('panel'); };
+/* The last 30 different screens as read by OCR, with what screen.js made of them. The app's
+   info tab can copy this, so wrong readings of the real game can be fixed in screen.js. */
+let DBG = {frames: []}, dbgT = 0, dbgSig = '';
+try { DBG = JSON.parse(localStorage.getItem(DKEY) || 'null') || DBG; } catch (e) {}
+function logFrame(fr, r) {
+  const sig = fr.lines.map(l => l.t).join('|');
+  if (sig === dbgSig) return;
+  dbgSig = sig;
+  DBG.frames.push({ts: fr.ts || Date.now(), w: fr.w, h: fr.h, ph: S.phase,
+    lines: fr.lines.map(l => [l.t].concat(l.b)),
+    got: {pv: r.preview, menu: r.moveMenu.map(m => m.en), my: r.my ? r.my.i : null, opp: r.opp ? r.opp.i : null,
+      myHP: r.myHP ? r.myHP.pct : null, oppHP: r.oppHP, ev: r.events.map(e => e.key)}});
+  while (DBG.frames.length > 30) DBG.frames.shift();
+  DBG.my = myIds(); DBG.opp = oppIds(); DBG.data = DATA && DATA.meta ? DATA.meta.version : '';
+  clearTimeout(dbgT);
+  dbgT = setTimeout(() => { try { localStorage.setItem(DKEY, JSON.stringify(DBG)); } catch (e) {} }, 1500);
+}
 Assist.onFrame = function (fr) {
   if (!CORE) return;
   if (typeof fr === 'string') { try { fr = JSON.parse(fr); } catch (e) { return; } }
@@ -164,6 +181,7 @@ Assist.onFrame = function (fr) {
   const ctx = {my: myIds(), opp: oppIds(), myMoves: S.act.my != null && myTeam()[S.act.my] ? myTeam()[S.act.my].moves : []};
   const r = SCR.parse(fr, ctx);
   const now = Date.now();
+  logFrame(fr, r);
   if (r.preview) {
     if (S.phase !== 'preview') { newBattle(); S.phase = 'preview'; S.previewSeenAt = now; }
     if (now - S.lastPreviewScan > 15000 || !S.opp.some(Boolean)) scanPreview();
@@ -377,7 +395,8 @@ function render() {
       ${S.rec && S.rec.length ? `<p class="hint">내 추천: ${S.rec.slice(0, 2).map((r, n) => `${n + 1}안 ` + [r.lead].concat(r.c.filter(i => i !== r.lead)).map((i, z) => (z ? '' : '선봉 ') + esc(CORE.BY[team[i].id].ko)).join(' · ')).join(' / ')}</p>` : ''}
       <p class="hint">예측은 1:1 맞대면 계산과 사용률로 낸 추정이에요.</p></div>`;
   }
-  h += `<p class="hint">데이터 ${esc(DATA.meta.reg)} · ${esc(DATA.meta.built)} · ${S.fmt === 'd' ? '더블' : '싱글'}</p>`;
+  const lf = S.lastFrame, age = lf && lf.ts ? Math.max(0, Math.round((Date.now() - lf.ts) / 1000)) : null;
+  h += `<p class="hint">데이터 ${esc(DATA.meta.reg)} · ${esc(DATA.meta.built)} · ${S.fmt === 'd' ? '더블' : '싱글'}${lf ? ` · 화면 글자 ${lf.lines.length}줄${age != null ? ` (${age}초 전)` : ''}` : ' · 아직 화면을 못 읽었어요'}</p>`;
   $('#body').innerHTML = h;
 }
 

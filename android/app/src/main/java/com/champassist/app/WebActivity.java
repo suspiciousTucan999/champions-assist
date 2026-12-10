@@ -3,6 +3,8 @@ package com.champassist.app;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -135,6 +137,15 @@ public class WebActivity extends Activity {
                 } catch (ActivityNotFoundException ignored) {
                     // no browser
                 }
+            });
+        }
+
+        @JavascriptInterface
+        public void copy(String text) {
+            if (text == null) return;
+            runOnUiThread(() -> {
+                ClipboardManager cm = getSystemService(ClipboardManager.class);
+                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("배틀 어시스트", text));
             });
         }
 
