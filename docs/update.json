@@ -1,9 +1,9 @@
 {
  "kind": "champions-assist-update",
  "schema": 1,
- "version": "c87bcc58f9",
+ "version": "8e4b114624",
  "reg": "M-D",
- "built": "2026-12-23",
+ "built": "2026-12-26",
  "minApk": 1,
  "files": {
   "THIRD_PARTY.txt": {
@@ -19,7 +19,7 @@
    "size": 11320
   },
   "data.json": {
-   "sha1": "66cdd21164776c333d760ddc03e0de730cd596ef",
+   "sha1": "023fc5695e43d0930e30998733d8723a1310abbd",
    "size": 433315
   },
   "engine.js": {
@@ -71,11 +71,11 @@
    "size": 1486
   },
   "vendor/calc.js": {
-   "sha1": "d0c6b2bab1f6b3505226feacae2f0cf412f00cb7",
+   "sha1": "303cb64566f177d44dd2cf7ee8cfee9b40c2a3e8",
    "size": 478116
   },
   "version.json": {
-   "sha1": "5dab3bb5e3485f46a1a4dcd61fba2eddf129fdf9",
+   "sha1": "a02c41b02b24a2c9c7e9236c394dee96e98bc974",
    "size": 58
   }
  }
